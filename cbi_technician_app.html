@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CBI Ghana Ltd — Technician App (v15)</title>
+<style>
+  :root { --forest:#1b4332; --mid:#2d6a4f; --mint:#d8f3dc; --bg:#f4f7f5; --border:#dce5df; --warn:#b45309; --ok:#15803d; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background:var(--bg); padding:14px; max-width:580px; margin:0 auto; }
+  header { background:var(--forest); color:#fff; padding:14px 16px; border-radius:12px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .card { background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:12px; }
+  label { display:block; font-size:12px; font-weight:600; color:#4b5563; margin:8px 0 4px; }
+  input, select { width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; font-size:14px; }
+  button { width:100%; margin-top:12px; padding:11px; background:var(--mid); color:#fff; border:none; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer; }
+  .btn-sec { background:#e5e7eb; color:#111; }
+  .btn-sm { width:auto; margin:0; padding:6px 10px; font-size:12px; }
+  .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:12px; }
+  .tab { margin:0; padding:9px 4px; font-size:12px; background:#e5e7eb; color:#111; }
+  .tab.active { background:var(--forest); color:#fff; }
+  .item-box { border:1px solid var(--border); border-radius:8px; padding:10px; margin-top:10px; background:#fafcfb; }
+  .special-box { background:#f0f5f2; border:1px solid #b7d4c2; border-radius:8px; padding:10px; margin-top:10px; }
+  .job-card { border:1px solid var(--border); border-left:4px solid var(--warn); border-radius:10px; padding:11px; margin-bottom:10px; background:#fff; }
+  .badge { padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:var(--warn); }
+  #msg { margin-top:10px; font-size:13px; font-weight:600; color:var(--mid); }
+</style>
+</head>
+<body>
+  <header>
+    <div><strong>CBI HME Tech App (v15)</strong><div style="font-size:11px;opacity:.85;">Jobs, Services, Upcoming Queue &amp; Swaps</div></div>
+    <button class="btn-sm btn-sec" id="btn-url">URL</button>
+  </header>
+  <div class="tabs">
+    <button class="tab active" data-mode="upcoming">Upcoming</button>
+    <button class="tab" data-mode="job">Job Log</button>
+    <button class="tab" data-mode="service">Service</button>
+  </div>
+
+  <!-- UPCOMING PLANNED JOBS QUEUE -->
+  <div id="upcoming-view" class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="color:var(--forest);">Upcoming / Planned Jobs</strong>
+      <button class="btn-sm" id="btn-refresh-planned">Refresh</button>
+    </div>
+    <div id="planned-list"><div style="font-size:13px;color:#6b7280;">Tap Refresh after setting your Apps Script URL.</div></div>
+  </div>
+
+  <form class="card" id="tech-form" style="display:none;">
+    <label>Date</label><input type="date" id="t-date" required />
+    <div id="wrap-t-planned-id"><label>Planned Job ID (auto-filled if picked from Upcoming)</label><input type="text" id="t-planned-id" placeholder="Optional" /></div>
+    <div id="common-fields">
+      <label>Title</label>
+      <select id="t-title">
+        <option value="Maintenance">Maintenance</option>
+        <option value="Unplanned Maintenance">Unplanned Maintenance</option>
+        <option value="Oil Deficit">Oil Deficit</option>
+        <option value="Tanker Swap">Tanker Swap</option>
+        <option value="Compressor Swap">Compressor Swap</option>
+        <option value="500-Hour Service">500-Hour Service</option>
+        <option value="5,000 km Service">5,000 km Service</option>
+      </select>
+    </div>
+    <div id="std-machine-wrap">
+      <label>Machine ID / Site</label>
+      <select id="t-machine">
+        <option>WL1</option><option>WL3</option><option>WL4</option><option>WL5</option><option>WL6</option><option>WL7</option>
+        <option>FLT2</option><option>FLT3</option><option>FLT4</option><option>FLT5</option>
+        <option>BT1</option><option>BT1B</option><option>BT4</option><option>BT4B</option><option>BT5</option><option>BT5B</option><option>BT6</option><option>BT6B</option><option>BTR</option>
+        <option>EX1</option><option>EX2</option><option>DZ1</option><option>Quarry Fuel Bowser</option><option>Quarry Site</option>
+      </select>
+    </div>
+    <div id="ts-panel" class="special-box" style="display:none;">
+      <label>Truck / Tractor ID</label><select id="tt-tr"><option>BT1</option><option>BT4</option><option>BT5</option><option>BT6</option><option>BTR</option></select>
+      <label>Current Tanker (Auto)</label><input type="text" id="tt-cur-bk" readonly style="background:#e5ece7;font-weight:700;" />
+      <label>Target Tanker to Couple</label><select id="tt-target-bk"><option>BT1B</option><option>BT4B</option><option>BT5B</option><option>BT6B</option><option>BTR-B</option></select>
+      <label>Target's Current Tractor (Auto)</label><input type="text" id="tt-target-tr" readonly style="background:#e5ece7;font-weight:700;" />
+      <label id="lbl-tt-tr-km">Tractor Mileage (km)</label><input type="number" id="tt-tr-km" placeholder="e.g. BT1 odometer" />
+      <label id="lbl-tt-tg-km">Target Tractor Mileage (km)</label><input type="number" id="tt-tg-km" placeholder="e.g. BT6 odometer" />
+    </div>
+    <div id="cs-panel" class="special-box" style="display:none;">
+      <label>Swap Type</label>
+      <select id="tc-type">
+        <option value="Whole Unit Swap">Whole Unit Swap</option>
+        <option value="Compressor Engine Swap">Compressor Engine Swap</option>
+        <option value="Compressor Pump Swap">Compressor Pump Swap</option>
+      </select>
+      <label>From Truck</label><select id="tc-from"><option>BT1</option><option>BT4</option><option>BT5</option><option>BT6</option><option>BTR</option></select>
+      <label>To Truck</label><select id="tc-to"><option>BT1</option><option>BT4</option><option>BT5</option><option>BT6</option><option>BTR</option></select>
+      <label>Notes</label><input type="text" id="tc-notes" />
+    </div>
+    <div id="std-items-wrap">
+      <div id="wrap-t-mileage"><label>Tractor / Machine Mileage or Hours</label><input type="number" step="any" id="t-mileage" /></div>
+      <div id="t-items"></div>
+      <button type="button" class="btn-sec" id="btn-add-item">+ Add Another Part / Component</button>
+    </div>
+    <label>Personnel</label><input type="text" id="t-person" placeholder="Your name" />
+    <button type="submit">Send to Google Sheet</button>
+    <div id="msg"></div>
+  </form>
+<script>
+const URL_KEY = 'cbi_hme_gas_url_v2';
+const TRACTORS = ['BT1', 'BT4', 'BT5', 'BT6', 'BTR'];
+let cachedJobs = [];
+function getLiveFleet() {
+  const f = {};
+  TRACTORS.forEach(t => f[t] = (t === 'BTR' ? 'BTR-B' : t + 'B'));
+  cachedJobs.forEach(j => {
+    if (/tanker swap/i.test(String(j['Title'] || ''))) {
+      const m = String(j['Comment'] || '').match(/\{.*\}/);
+      if (m) {
+        try {
+          const d = JSON.parse(m[0]);
+          if (d.oldTractor && d.newBulk) f[d.oldTractor] = d.newBulk;
+          if (d.newTractor && d.oldBulk && d.newTractor !== 'Unassigned') f[d.newTractor] = d.oldBulk;
+        } catch (_) {}
+      }
+    }
+  });
+  return f;
+}
+function syncTechSwapPreview() {
+  const tr = document.getElementById('tt-tr').value;
+  const tgBk = document.getElementById('tt-target-bk').value;
+  const f = getLiveFleet();
+  document.getElementById('tt-cur-bk').value = f[tr] || '—';
+  let tgTr = '';
+  Object.entries(f).forEach(([k, v]) => { if (v === tgBk) tgTr = k; });
+  document.getElementById('tt-target-tr').value = tgTr || 'Unassigned';
+  document.getElementById('lbl-tt-tr-km').textContent = `${tr} Mileage (km)`;
+  document.getElementById('lbl-tt-tg-km').textContent = tgTr ? `${tgTr} Mileage (km)` : 'Target Tractor Mileage (km)';
+}
+document.getElementById('tt-tr').addEventListener('change', syncTechSwapPreview);
+document.getElementById('tt-target-bk').addEventListener('change', syncTechSwapPreview);
+
+let mode = 'upcoming';
+document.getElementById('t-date').value = new Date().toISOString().slice(0,10);
+
+function updateUI() {
+  const isUp = mode === 'upcoming';
+  document.getElementById('upcoming-view').style.display = isUp ? 'block' : 'none';
+  document.getElementById('tech-form').style.display = isUp ? 'none' : 'block';
+  const title = document.getElementById('t-title').value;
+  const isTS = mode === 'job' && title === 'Tanker Swap';
+  const isCS = mode === 'job' && title === 'Compressor Swap';
+  const isOilDeficit = mode === 'job' && title === 'Oil Deficit';
+  const hideMeta = isTS || isCS || isOilDeficit;
+  document.getElementById('ts-panel').style.display = isTS ? 'block' : 'none';
+  document.getElementById('cs-panel').style.display = isCS ? 'block' : 'none';
+  document.getElementById('std-machine-wrap').style.display = hideMeta ? 'none' : 'block';
+  document.getElementById('wrap-t-planned-id').style.display = hideMeta ? 'none' : 'block';
+  document.getElementById('wrap-t-mileage').style.display = hideMeta ? 'none' : 'block';
+  document.getElementById('std-items-wrap').style.display = (isTS || isCS) ? 'none' : 'block';
+  document.getElementById('common-fields').style.display = 'block';
+}
+document.getElementById('t-title').addEventListener('change', updateUI);
+
+async function loadPlanned() {
+  const url = (localStorage.getItem(URL_KEY) || '').trim();
+  const listEl = document.getElementById('planned-list');
+  if (!url) { listEl.innerHTML = '<div style="color:#b91c1c;font-size:13px;">Set Apps Script URL first.</div>'; return; }
+  listEl.innerHTML = '<div style="font-size:13px;color:#6b7280;">Loading upcoming jobs...</div>';
+  try {
+    const sep = url.includes('?') ? '&' : '?';
+    const res = await fetch(`${url}${sep}action=getAll&_t=${Date.now()}`, { cache: 'no-store' });
+    const data = await res.json();
+    cachedJobs = data.jobs || [];
+    const rec = data.receiving || [];
+    const parts = [...new Set(rec.map(r => String(r['Description'] || '').trim()).filter(Boolean))].sort();
+    const refs = [...new Set(rec.map(r => String(r['Reference'] || '').trim()).filter(Boolean))].sort();
+    document.getElementById('t-part-datalist').innerHTML = parts.map(p => `<option value="${p.replace(/"/g,'&quot;')}"></option>`).join('');
+    document.getElementById('t-ref-datalist').innerHTML = refs.map(r => `<option value="${r.replace(/"/g,'&quot;')}"></option>`).join('');
+    syncTechSwapPreview();
+    const pending = (data.planned || []).filter(p => String(p['Status'] || 'Pending').toLowerCase() !== 'complete');
+    if (!pending.length) { listEl.innerHTML = '<div style="font-size:13px;color:#15803d;">All planned jobs are complete!</div>'; return; }
+    listEl.innerHTML = pending.map(p => `
+      <div class="job-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <strong>${p['Machine ID']||''}</strong>
+          <span class="badge">${p['Status']||'Pending'}</span>
+        </div>
+        <div style="font-size:13.5px;margin-bottom:4px;">${p['Job Scope']||''}</div>
+        <div style="font-size:11.5px;color:#6b7280;">ID: ${p['Job ID']||''} • ${p['Date Logged']||''} ${p['Comments'] ? '• '+p['Comments'] : ''}</div>
+        <button type="button" class="btn-sm" style="margin-top:8px;" onclick="startPlanned('${p['Machine ID']||''}','${p['Job ID']||''}','${(p['Job Scope']||'').replace(/'/g,'')}')">Start This Job</button>
+      </div>
+    `).join('');
+  } catch (err) {
+    listEl.innerHTML = '<div style="color:#b91c1c;font-size:13px;">Failed to load jobs: '+err.message+'</div>';
+  }
+}
+
+window.startPlanned = function(machine, jobId, scope) {
+  mode = 'job';
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.mode === 'job'));
+  document.getElementById('t-machine').value = machine;
+  document.getElementById('t-planned-id').value = jobId;
+  document.getElementById('t-title').value = 'Maintenance';
+  updateUI();
+};
+
+function addItem() {
+  const div = document.createElement('div');
+  div.className = 'item-box';
+  div.innerHTML = `
+    <label>Part / Component</label><input class="ti-comp" list="t-part-datalist" placeholder="e.g. Fuel filter, 26.5R25 tire" />
+    <label>Reference</label><input class="ti-ref" list="t-ref-datalist" placeholder="Part; DateIndex" />
+    <label>Qty</label><input type="number" step="any" class="ti-qty" value="1" />
+    <label>Comment / Tire Serial #</label><input class="ti-comment" placeholder="Tire serial if tire" />
+  `;
+  document.getElementById('t-items').appendChild(div);
+}
+addItem();
+document.getElementById('btn-add-item').onclick = addItem;
+document.getElementById('btn-refresh-planned').onclick = loadPlanned;
+
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === b));
+  if (mode === 'service') document.getElementById('t-title').value = '500-Hour Service';
+  if (mode === 'job' && /service/i.test(document.getElementById('t-title').value)) document.getElementById('t-title').value = 'Maintenance';
+  updateUI();
+  if (mode === 'upcoming') loadPlanned();
+});
+document.getElementById('btn-url').onclick = () => {
+  const u = prompt('Apps Script Web App URL:', localStorage.getItem(URL_KEY) || '');
+  if (u !== null) { localStorage.setItem(URL_KEY, u.trim()); loadPlanned(); }
+};
+
+document.getElementById('tech-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const url = (localStorage.getItem(URL_KEY) || '').trim();
+  if (!url) { document.getElementById('msg').textContent = 'Set Apps Script URL first.'; return; }
+  const date = document.getElementById('t-date').value;
+  const person = document.getElementById('t-person').value;
+  const title = document.getElementById('t-title').value;
+  const plannedId = document.getElementById('t-planned-id').value.trim();
+
+  const msgEl = document.getElementById('msg');
+  try {
+  if (mode === 'job' && title === 'Tanker Swap') {
+    const oldTractor = document.getElementById('tt-tr').value;
+    const oldBulk = document.getElementById('tt-cur-bk').value;
+    const newBulk = document.getElementById('tt-target-bk').value;
+    const newTractor = document.getElementById('tt-target-tr').value;
+    const oldTractorKm = document.getElementById('tt-tr-km').value;
+    const newTractorKm = document.getElementById('tt-tg-km').value;
+    const meta = JSON.stringify({ oldTractor, oldTractorKm, oldBulk, newTractor, newTractorKm, newBulk });
+    const route = `${oldTractor}: ${oldBulk}→${newBulk} (${oldTractorKm}km)` + (newTractor && newTractor !== 'Unassigned' ? ` | ${newTractor}: ${newBulk}→${oldBulk} (${newTractorKm}km)` : '');
+    await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'append', sheet: 'Job Log', row: [date, 'Tanker Swap', oldTractor, '', `SWAP-${date.replace(/-/g,'')}-${Date.now().toString().slice(-3)}`, `${oldTractorKm}/${newTractorKm}`, 'Tanker Swap', route, '', 1, '', '', '', meta, 0, '', 1, person] }) });
+  } else if (mode === 'job' && title === 'Compressor Swap') {
+    const swapType = document.getElementById('tc-type').value;
+    const from = document.getElementById('tc-from').value;
+    const to = document.getElementById('tc-to').value;
+    const notes = document.getElementById('tc-notes').value;
+    const meta = JSON.stringify({ swapType, from, to, notes });
+    await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'append', sheet: 'Job Log', row: [date, 'Compressor Swap', `${from}⇄${to}`, '', `CSWAP-${date.replace(/-/g,'')}-${Date.now().toString().slice(-3)}`, '', swapType, swapType, '', 1, '', '', '', meta, 0, '', 1, person] }) });
+  } else {
+    const isOilDeficit = mode === 'job' && title === 'Oil Deficit';
+    const machine = isOilDeficit ? '' : document.getElementById('t-machine').value;
+    const mileage = isOilDeficit ? '' : document.getElementById('t-mileage').value;
+    const id = isOilDeficit ? '' : (plannedId || `${machine}-${date.replace(/-/g,'')}-${mode==='service'?'S':'J'}${Date.now().toString().slice(-3)}`);
+    const rows = [];
+    document.querySelectorAll('#t-items .item-box').forEach(b => {
+      const comp = b.querySelector('.ti-comp').value.trim();
+      const ref = b.querySelector('.ti-ref').value.trim();
+      const qty = b.querySelector('.ti-qty').value;
+      const comment = b.querySelector('.ti-comment').value.trim();
+      if (!comp && !ref && !comment) return;
+      rows.push(mode === 'service'
+        ? [date, title, machine, '', id, mileage, comp, ref, qty, '', comment, 0, '', 1, person]
+        : [date, title, machine, '', id, mileage, '', comp, ref, qty, '', '', '', comment, 0, '', 1, person]);
+    });
+    if (!rows.length) { msgEl.textContent = 'Add at least one part/component row.'; return; }
+    await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'appendBatch', sheet: mode === 'service' ? 'Service Log' : 'Job Log', rows }) });
+    if (plannedId) await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'completePlannedJob', jobId: plannedId }) });
+  }
+  msgEl.textContent = 'Submitted to Google Sheets.';
+  document.getElementById('t-items').innerHTML = ''; addItem();
+  } catch (err) { msgEl.textContent = 'Submit error: ' + err.message; }
+};
+
+if ((localStorage.getItem(URL_KEY) || '').trim()) loadPlanned();
+</script>
+  <datalist id="t-part-datalist"></datalist>
+  <datalist id="t-ref-datalist"></datalist>
+</body>
+</html>
