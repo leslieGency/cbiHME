@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CBI Ghana Ltd — Driver &amp; Operator Defect Report</title>
+<style>
+  :root { --forest:#1b4332; --mid:#2d6a4f; --mint:#d8f3dc; --bg:#f4f7f5; --border:#dce5df; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background:var(--bg); padding:14px; max-width:540px; margin:0 auto; }
+  header { background:var(--forest); color:#fff; padding:16px; border-radius:12px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; }
+  .card { background:#fff; border:1px solid var(--border); border-radius:12px; padding:16px; }
+  label { display:block; font-size:12.5px; font-weight:600; color:#374151; margin:10px 0 4px; }
+  input, select, textarea { width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; font-size:15px; background:#fff; }
+  textarea { min-height:95px; resize:vertical; }
+  button { width:100%; margin-top:16px; padding:13px; background:var(--mid); color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer; }
+  .btn-url { width:auto; margin:0; padding:6px 10px; font-size:12px; background:var(--mint); color:var(--forest); }
+  #status-msg { margin-top:12px; font-size:13.5px; font-weight:600; color:var(--mid); text-align:center; }
+</style>
+</head>
+<body>
+  <header>
+    <div><strong>CBI Driver &amp; Operator App</strong><div style="font-size:11.5px;opacity:.85;">Report Machine / Truck Defect</div></div>
+    <button class="btn-url" id="btn-url">URL</button>
+  </header>
+  <form class="card" id="complaint-form">
+    <label>Date</label>
+    <input type="date" id="d-date" required />
+    <label>Driver / Operator Name</label>
+    <input type="text" id="d-name" placeholder="e.g. Daniel, Paul, Francis, Karim" required />
+    <label>Machine / Truck ID</label>
+    <select id="d-machine" required>
+      <option>BT1</option><option>BT1B</option><option>BT4</option><option>BT4B</option>
+      <option>BT5</option><option>BT5B</option><option>BT6</option><option>BT6B</option><option>BTR</option>
+      <option>WL1</option><option>WL3</option><option>WL4</option><option>WL5</option><option>WL6</option><option>WL7</option>
+      <option>FLT2</option><option>FLT3</option><option>FLT4</option><option>FLT5</option>
+      <option>EX1</option><option>EX2</option><option>DZ1</option><option>Quarry Fuel Bowser</option>
+    </select>
+    <label>Priority / Severity</label>
+    <select id="d-priority">
+      <option value="Normal">Normal (Schedule in Workshop)</option>
+      <option value="Urgent">Urgent (Safety / Breakdown Risk)</option>
+    </select>
+    <label>Complaint / Fault Description</label>
+    <textarea id="d-issue" placeholder="Describe the issue clearly (e.g. brake air leak, low hydraulic power, compressor overheating)..." required></textarea>
+    <button type="submit">Submit Complaint to Planned Jobs</button>
+    <div id="status-msg"></div>
+  </form>
+<script>
+const URL_KEY = 'cbi_hme_gas_url_v2';
+document.getElementById('d-date').value = new Date().toISOString().slice(0,10);
+document.getElementById('btn-url').onclick = () => {
+  const u = prompt('Apps Script Web App URL (/exec):', localStorage.getItem(URL_KEY) || '');
+  if (u !== null) localStorage.setItem(URL_KEY, u.trim());
+};
+document.getElementById('complaint-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const url = (localStorage.getItem(URL_KEY) || '').trim();
+  const msg = document.getElementById('status-msg');
+  if (!url) { msg.style.color = '#b91c1c'; msg.textContent = 'Ask Admin to set the Apps Script URL first.'; return; }
+  const date = document.getElementById('d-date').value;
+  const name = document.getElementById('d-name').value.trim();
+  const machine = document.getElementById('d-machine').value;
+  const priority = document.getElementById('d-priority').value;
+  const issue = document.getElementById('d-issue').value.trim();
+  const jobId = `${machine}-${date.replace(/-/g,'')}-C${Date.now().toString().slice(-3)}`;
+  const comments = `Reported by: ${name} | Priority: ${priority}`;
+  try {
+  await fetch(url, {
+    method: 'POST',
+    mode: 'no-cors',
+    body: JSON.stringify({
+      action: 'append',
+      sheet: 'Planned Jobs',
+      row: [date, machine, issue, jobId, 'Pending', comments]
+    })
+  });
+  msg.style.color = '#15803d';
+  msg.textContent = `Logged! Job ID: ${jobId}`;
+  document.getElementById('d-issue').value = '';
+  } catch (err) { msg.style.color = '#b91c1c'; msg.textContent = 'Failed to submit: ' + err.message; }
+};
+</script>
+</body>
+</html>
